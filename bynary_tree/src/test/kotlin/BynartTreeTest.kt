@@ -143,7 +143,7 @@ class BynaryTreeTest {
     @Test
     fun `обратный обход в ширину (по уровням снизу вверх, справа налево)`() {
         val tree = createSampleTree()
-        val result = tree.Revbfs()
+        val result = tree.revBFS()
         assertEquals(listOf(6, 5, 4, 3, 2, 1), result)
     }
 }

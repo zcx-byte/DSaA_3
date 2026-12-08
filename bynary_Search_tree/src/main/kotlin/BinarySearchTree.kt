@@ -2,8 +2,10 @@ class BinarySearchTree <T:Comparable<T>> {
 
     var root: Node<T>? = null
 
+    private var operation = 0
 
-    fun insert(value:T){
+
+    fun insert(value:T) {
         root = insertRec(root, value)
     }
 
@@ -26,20 +28,37 @@ class BinarySearchTree <T:Comparable<T>> {
 
             else ->  return current
         }
+
+        // возвращаем ссылку на текущий узел
         return current
     }
 
-    fun search(value: T): Boolean{
-        return searchRec(root, value)
+    fun search(value: T): Boolean {
+        operation = 0
+
+        val result = searchRec(root, value)
+
+        println("Результат поиска: $result")
+        println("Количество операций: $operation")
+
+        return result
     }
 
+    // current - проверяемый узел
+    // value - значение, которое ищем
     private fun searchRec(current: Node<T>?, value: T): Boolean {
 
         // если элемента нету в дереве - то возвращаем false
         if (current == null) return false
 
+        // считаем кол-во операций
+        //увеличиваем счётчик тогда, когда происходит сравнение искомого значения с текущим
+        operation++
+
         // если элемент совпадает с текущем узлом - возвращаем true
         if (value == current.value) return true
+
+        operation++
 
         // если значение меньше текущего, ищем в левом поддереве. Если больше — в правом
         return if (value < current.value)
@@ -52,22 +71,25 @@ class BinarySearchTree <T:Comparable<T>> {
         root = deletRec(root, value)
     }
 
+    // node - узел, который мы будем проверять
+    // value - значение, которое надо удалить
     private fun deletRec(node: Node<T>?, value: T): Node<T>?{
 
         if (node == null) return null
 
         when {
-
             // блок поиска, есть ли удаляемый элемент в дереве
 
             // если наше удаляемое значение меньше корня - то значит оно в левом поддерве
             value < node.value -> {
                 node.left = deletRec(node.left, value)
+                return node
             }  // рекрсивно - потому что само поддерево является бинарным деревом
 
            // если больше - значит в правом поддереве
             value > node.value -> {
                 node.right = deletRec(node.right, value)
+                return node
             }
 
             // тут мы уже нашли наш удаляемый элемент
@@ -83,7 +105,7 @@ class BinarySearchTree <T:Comparable<T>> {
                 // Находим минимальное значение справа
                 val minValue = findMin(node.right!!)
 
-                // Заменяем значение удаляемого узла
+                // Заменяем значение удаляемого узла на найденное минимальное значение
                 node.value = minValue
 
                 // Удаляем старую копию минимального значения

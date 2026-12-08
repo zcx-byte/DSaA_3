@@ -1,3 +1,5 @@
+import java.util.Queue
+
 class BynaryTree <T:Comparable<T>> {
 
     var root: Node<T>? = null
@@ -15,6 +17,7 @@ class BynaryTree <T:Comparable<T>> {
         // создаётся очередь, в который помещаем корневой узел
         // очередь будет хранить узлы, которые ещё предстоит проверить на наличие свободных
         // дочерних позиций
+        // ArrayDeque - элементы можно быстро вставлять вначало и вконец и так же удалять их
         val queue = ArrayDeque<Node<T>>()
         queue.add(root!!)
 
@@ -46,6 +49,7 @@ class BynaryTree <T:Comparable<T>> {
         }
     }
 
+    // удаление
     fun delete(value: T) {
         if (root == null) {
             return
@@ -63,7 +67,7 @@ class BynaryTree <T:Comparable<T>> {
         val queue = ArrayDeque<Node<T>>()
         queue.add(root!!)
 
-        //Эта переменная хранит ссылку на узел, значение которого совпадает с удаляемым.
+       //Эта переменная хранит ссылку на узел, значение которого совпадает с удаляемым.
         var nodeToDelete: Node<T>? = null
 
         //Эта переменная хранит ссылку на последний узел в дереве — самый правый узел на самом нижнем уровне.
@@ -112,12 +116,18 @@ class BynaryTree <T:Comparable<T>> {
     }
 
     // левый прямой обход
+    // сначала корень, потом левое поддерево, потом правое.
     private fun leftPreOrderRec(node: Node<T>?, result: MutableList<T>){
+
         if (node == null) return
 
         result.add(node.value)
         leftPreOrderRec(node.left, result) // левое поддерево
         leftPreOrderRec(node.right, result) // правое поддерево
+
+        // после завершения рекурсии (в строке 120) рекурсия возвращается туда,
+        // где она была вызвана в последний раз (строка 123)
+        // код выполняется дальше  (строка 124) и записываем правое поддерево
     }
 
 
@@ -128,6 +138,7 @@ class BynaryTree <T:Comparable<T>> {
     }
 
     // левый обратный обход
+    // сначала левое поддерево, потом правое, потом корень.
     private fun leftPostOrderRec(node: Node<T>?, result: MutableList<T>){
         if (node == null) return
 
@@ -167,84 +178,132 @@ class BynaryTree <T:Comparable<T>> {
         result.add(node.value)
     }
 
-    fun rightPostOrder(): List<T>{
-        val res =mutableListOf<T>()
+    fun rightPostOrder(): List<T> {
+        val res = mutableListOf<T>()
         rightPostOrderRecursive(root, res)
         return res
     }
 
-    // обход в ширину
-    fun bfs(): List<T>{
+    // вспомогательная функция по добавлению потомков в очередь
+    private fun addChldrn(node: Node<T>, queue: ArrayDeque<Node<T>>){
+
+        // если есть левый потомок - сначала добавляем в очередь его
+        if (node.left != null){
+            queue.addLast(node.left!!)
+        }
+
+        // затем правого в ту же очередь
+        if (node.right != null){
+            queue.addLast(node.right!!)
+        }
+    }
+
+    // Обход в ширину (BFS):
+    // сначала посещаем корень, затем его потомков по уровням,
+    // на каждом уровне двигаемся слева направо.
+    fun bfs(): MutableList<T> {
+
+        // Создаём пустой список, в котором будем хранить
+        // значения узлов в порядке их посещения.
         val result = mutableListOf<T>()
 
+        // Создаём очередь для хранения узлов, которые предстоит обработать.
+        // В очереди будут находиться ссылки на узлы дерева, а не их значения.
+        val queue = ArrayDeque<Node<T>>()
+
+        // Если корень отсутствует, значит дерево пустое.
+        // Возвращаем пустой список и завершаем выполнение функции.
         if (root == null) return result
 
-        val queue = ArrayDeque<Node<T>>()
-        queue.add(root!!)
+        // Добавляем корневой узел в конец очереди.
+        queue.addLast(root!!)
 
-        while (queue.isNotEmpty()){
-            val current = queue.removeFirst()
-            result.add(current.value)
+        // Продолжаем обход, пока в очереди есть необработанные узлы.
+        while (queue.isNotEmpty()) {
 
-            if (current.left != null){
-                queue.add(current.left!!)
-            }
+            // Извлекаем первый узел из очереди и удаляем его оттуда.
+            // Сначала здесь будет извлечён корень
+            val node = queue.removeFirst()
 
-            if (current.right != null) {
-                queue.add(current.right!!)
-            }
+            // Добавляем значение извлечённого узла в итоговый список.
+            // Например, после обработки корня result будет: [50].
+            result.add(node.value)
+
+            // Проверяем наличие потомков извлечённого узла.
+            // Если левый потомок существует, добавляем его в конец очереди.
+            // Затем, если существует правый потомок, добавляем и его.
+            addChldrn(node, queue)
         }
+
+        // Когда очередь станет пустой, все узлы дерева будут обработаны.
+        // Возвращаем список со значениями в порядке обхода.
         return result
     }
 
-    // обратный обход в ширину
-    // обход дерева по уровням, но в противоположном направлении: снизу вверх, справа налево
-    fun Revbfs(): List<T>{
 
+    // Обратный обход в ширину:
+    // сначала собираем дерево обычным BFS по уровням,
+    // затем переворачиваем порядок уровней и узлов внутри каждого уровня.
+    fun revBFS(): MutableList<T> {
+
+        // Список, в котором будет храниться итоговый результат обхода.
         val result = mutableListOf<T>()
 
+        // Создаём очередь для хранения узлов, которые предстоит обработать.
+        val queue = ArrayDeque<Node<T>>()
+
+        // Если дерево пустое, возвращаем пустой список и завершаем функцию.
         if (root == null) return result
 
-        val queue = ArrayDeque<Node<T>>()
-        queue.add(root!!)
+        // Добавляем корневой узел в конец очереди.
+        queue.addLast(root!!)
 
-        // список для хранения уровней (каждый урорвень - отдельный список)
-        val level = mutableListOf<MutableList<T>>()
+        // Создаём список списков для хранения всех уровней дерева.
+        // Каждый внутренний список будет содержать узлы одного уровня.
+        val levels = mutableListOf<MutableList<T>>()
 
-        while (queue.isNotEmpty()){
+        // Выполняем обход, пока в очереди остаются необработанные узлы.
+        while (queue.isNotEmpty()) {
+
+            // Запоминаем количество узлов в очереди на начало текущего уровня.
+            // Это необходимо, чтобы обработать только узлы одного уровня,
+            // даже если во время обхода в очередь добавляются их потомки.
             val levelSize = queue.size
+
+            // Создаём новый пустой список для значений текущего уровня.
             val currentLevel = mutableListOf<T>()
 
-            // обычный оюход в ширину, но с разделением на уровни
+            // Повторяем обработку столько раз, сколько узлов было
+            // в очереди на начало текущего уровня.
+            repeat(levelSize) {
 
-            for (i in 0 until levelSize){
-                val current = queue.removeFirst()
-                currentLevel.add(current.value)
+                // Извлекаем первый узел из очереди и удаляем его оттуда.
+                val node = queue.removeFirst()
 
+                // Добавляем значение извлечённого узла в список текущего уровня.
+                currentLevel.add(node.value)
 
-                if (current.left != null){
-                    queue.add(current.left!!)
-                }
-
-                if (current.right != null) {
-                    queue.add(current.right!!)
-                }
+                // Проверяем наличие потомков и добавляем их в очередь:
+                // сначала левого, затем правого.
+                addChldrn(node, queue)
             }
 
-            level.add(currentLevel)
+            // После обработки всех узлов текущего уровня
+            // добавляем сформированный список в общий список уровней.
+            levels.add(currentLevel)
         }
 
-        // обход уровней в обратном порядке (снизу вверх)
-        // проходит по списку уровней в обратном порядке - от последнего (листья) к первому (корень).
-        for (i in level.size - 1 downTo 0){
+        // На этом этапе обычный BFS завершён:
+        // все уровни дерева собраны в списке levels.
+        // Теперь перебираем уровни в обратном порядке — снизу вверх.
+        for (level in levels.asReversed()) {
 
-            // обход узлов внутри уровня в обратном порядке (справа налево)
-            for (j in level[i].size - 1 downTo 0){
-                result.add(level[i][j])
-            }
+            // Переворачиваем элементы внутри текущего уровня —
+            // справа налево — и добавляем их в итоговый список.
+            result.addAll(level.asReversed())
         }
+
+        // Возвращаем результат обратного обхода в ширину.
         return result
     }
-
-
 }
