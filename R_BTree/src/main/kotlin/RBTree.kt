@@ -12,10 +12,7 @@ class RBTree<T : Comparable<T>> {
     var size: Int = 0
         private set
 
-    // --------------------------------------------------
-    // ЛЕВЫЙ ПОВОРОТ
-    // --------------------------------------------------
-
+    // левый поворот
     private fun rotateLeft(x: Node<T>) {
         val y = x.right
 
@@ -41,10 +38,7 @@ class RBTree<T : Comparable<T>> {
         x.parent = y
     }
 
-    // --------------------------------------------------
-    // ПРАВЫЙ ПОВОРОТ
-    // --------------------------------------------------
-
+    // Правый поворот
     private fun rotateRight(y: Node<T>) {
         val x = y.left
 
@@ -70,10 +64,7 @@ class RBTree<T : Comparable<T>> {
         y.parent = x
     }
 
-    // --------------------------------------------------
-    // ВСТАВКА
-    // --------------------------------------------------
-
+    // вставка
     fun insert(key: T): Boolean {
         var parent = nil
         var current = root
@@ -174,10 +165,7 @@ class RBTree<T : Comparable<T>> {
         root.red = false
     }
 
-    // --------------------------------------------------
-    // ПОИСК
-    // --------------------------------------------------
-
+    // поиск
     fun contains(key: T): Boolean {
         var current = root
 
@@ -194,10 +182,7 @@ class RBTree<T : Comparable<T>> {
         return false
     }
 
-    // --------------------------------------------------
-    // УДАЛЕНИЕ
-    // --------------------------------------------------
-
+    // удаление
     fun remove(key: T): Boolean {
         val z = findNode(key) ?: return false
 
@@ -363,24 +348,5 @@ class RBTree<T : Comparable<T>> {
         }
 
         x.red = false
-    }
-
-    // --------------------------------------------------
-    // ОБХОД ДЕРЕВА
-    // --------------------------------------------------
-
-    fun inOrder(): List<T> {
-        val result = mutableListOf<T>()
-
-        fun go(node: Node<T>) {
-            if (node === nil) return
-
-            go(node.left)
-            result.add(node.key!!)
-            go(node.right)
-        }
-
-        go(root)
-        return result
     }
 }
