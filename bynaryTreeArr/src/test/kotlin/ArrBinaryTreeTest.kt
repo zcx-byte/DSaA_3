@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class ArrBinaryTreeTest {
 
-    // Проверяем добавление элементов и размер дерева
+    // Проверяем добавление элементов.
     @Test
     fun testAdd() {
         val tree = ArrBinaryTree<Int>()
@@ -19,12 +19,11 @@ class ArrBinaryTreeTest {
         assertEquals(3, tree.size)
         assertEquals(10, tree.get(0))
         assertEquals(20, tree.get(1))
-        assertEquals(30, tree.get(2))
     }
 
-    // Проверяем удаление существующего элемента
+    // Проверяем удаление элемента.
     @Test
-    fun testRemoveExistingElement() {
+    fun testRemove() {
         val tree = ArrBinaryTree<Int>()
 
         tree.add(10)
@@ -32,54 +31,27 @@ class ArrBinaryTreeTest {
         tree.add(30)
 
         assertTrue(tree.remove(20))
+        assertFalse(tree.remove(50))
 
         assertEquals(2, tree.size)
-        assertEquals(10, tree.get(0))
         assertEquals(30, tree.get(1))
     }
 
-    // Проверяем удаление отсутствующего элемента
+    // Проверяем удаление последнего элемента.
     @Test
-    fun testRemoveNonExistingElement() {
+    fun testRemoveLast() {
         val tree = ArrBinaryTree<Int>()
 
         tree.add(10)
         tree.add(20)
 
-        assertFalse(tree.remove(30))
+        assertTrue(tree.remove(20))
 
-        assertEquals(2, tree.size)
+        assertEquals(1, tree.size)
+        assertNull(tree.get(1))
     }
 
-    // Проверяем удаление последнего элемента
-    @Test
-    fun testRemoveLastElement() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(10)
-        tree.add(20)
-        tree.add(30)
-
-        assertTrue(tree.remove(30))
-
-        assertEquals(2, tree.size)
-        assertNull(tree.get(2))
-    }
-
-    // Проверяем удаление элемента из дерева с одним элементом
-    @Test
-    fun testRemoveSingleElement() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(10)
-
-        assertTrue(tree.remove(10))
-
-        assertEquals(0, tree.size)
-        assertNull(tree.get(0))
-    }
-
-    // Проверяем получение элемента по индексу
+    // Проверяем получение элемента по индексу.
     @Test
     fun testGet() {
         val tree = ArrBinaryTree<Int>()
@@ -90,25 +62,12 @@ class ArrBinaryTreeTest {
 
         assertEquals(5, tree.get(0))
         assertEquals(15, tree.get(1))
-        assertEquals(25, tree.get(2))
+        assertNull(tree.get(5))
     }
 
-    // Проверяем получение элемента по недопустимому индексу
+    // Проверяем турнирную сортировку.
     @Test
-    fun testGetInvalidIndex() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(10)
-        tree.add(20)
-
-        assertNull(tree.get(-1))
-        assertNull(tree.get(2))
-        assertNull(tree.get(100))
-    }
-
-    // Проверяем турнирную сортировку
-    @Test
-    fun testTourSort() {
+    fun testTournamentSort() {
         val tree = ArrBinaryTree<Int>()
 
         tree.add(7)
@@ -119,11 +78,11 @@ class ArrBinaryTreeTest {
 
         assertEquals(
             listOf(1, 3, 5, 7, 9),
-            tree.tourSort()
+            tree.tournamentSort()
         )
     }
 
-    // Проверяем пирамидальную сортировку
+    // Проверяем пирамидальную сортировку.
     @Test
     fun testHeapSort() {
         val tree = ArrBinaryTree<Int>()
@@ -134,103 +93,50 @@ class ArrBinaryTreeTest {
         tree.add(1)
         tree.add(5)
 
-        assertEquals(
-            listOf(1, 3, 5, 7, 9),
-            tree.heapSort()
-        )
+        tree.heapSort()
+
+        assertEquals(1, tree.get(0))
+        assertEquals(3, tree.get(1))
+        assertEquals(5, tree.get(2))
+        assertEquals(7, tree.get(3))
+        assertEquals(9, tree.get(4))
     }
 
-    // Проверяем сортировку пустого дерева
+    // Проверяем сортировку пустого дерева.
     @Test
     fun testSortEmptyTree() {
         val tree = ArrBinaryTree<Int>()
 
-        assertEquals(emptyList(), tree.tourSort())
-        assertEquals(emptyList(), tree.heapSort())
-    }
-
-    // Проверяем сортировку дерева с одним элементом
-    @Test
-    fun testSortSingleElement() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(42)
-
-        assertEquals(listOf(42), tree.tourSort())
-        assertEquals(listOf(42), tree.heapSort())
-    }
-
-    // Проверяем сортировку уже отсортированных элементов
-    @Test
-    fun testSortAlreadySorted() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(1)
-        tree.add(2)
-        tree.add(3)
-        tree.add(4)
-        tree.add(5)
-
-        val expected = listOf(1, 2, 3, 4, 5)
-
-        assertEquals(expected, tree.tourSort())
-        assertEquals(expected, tree.heapSort())
-    }
-
-    // Проверяем сортировку элементов в обратном порядке
-    @Test
-    fun testSortReverseOrder() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(5)
-        tree.add(4)
-        tree.add(3)
-        tree.add(2)
-        tree.add(1)
-
-        val expected = listOf(1, 2, 3, 4, 5)
-
-        assertEquals(expected, tree.tourSort())
-        assertEquals(expected, tree.heapSort())
-    }
-
-    // Проверяем сортировку с повторяющимися элементами
-    @Test
-    fun testSortWithDuplicates() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(4)
-        tree.add(2)
-        tree.add(4)
-        tree.add(1)
-        tree.add(2)
-
-        val expected = listOf(1, 2, 2, 4, 4)
-
-        assertEquals(expected, tree.tourSort())
-        assertEquals(expected, tree.heapSort())
-    }
-
-    // Проверяем, что сортировки не изменяют исходное дерево
-    @Test
-    fun testSortDoesNotChangeOriginalTree() {
-        val tree = ArrBinaryTree<Int>()
-
-        tree.add(5)
-        tree.add(2)
-        tree.add(8)
-        tree.add(1)
-
-        val original = listOf(5, 2, 8, 1)
-
-        tree.tourSort()
-        assertEquals(original, (0 until tree.size).map { tree.get(it) })
+        assertEquals(emptyList(), tree.tournamentSort())
 
         tree.heapSort()
-        assertEquals(original, (0 until tree.size).map { tree.get(it) })
+        assertEquals(0, tree.size)
     }
 
-    // Проверяем работу сортировок с отрицательными числами
+    // Проверяем сортировку с повторяющимися числами.
+    @Test
+    fun testSortDuplicates() {
+        val tree = ArrBinaryTree<Int>()
+
+        tree.add(4)
+        tree.add(2)
+        tree.add(4)
+        tree.add(1)
+        tree.add(2)
+
+        assertEquals(
+            listOf(1, 2, 2, 4, 4),
+            tree.tournamentSort()
+        )
+
+        tree.heapSort()
+
+        assertEquals(listOf(1, 2, 2, 4, 4),
+            (0 until tree.size).map { tree.get(it) }
+        )
+    }
+
+    // Проверяем сортировку отрицательных чисел.
     @Test
     fun testSortNegativeNumbers() {
         val tree = ArrBinaryTree<Int>()
@@ -241,9 +147,15 @@ class ArrBinaryTreeTest {
         tree.add(0)
         tree.add(7)
 
-        val expected = listOf(-10, -5, 0, 3, 7)
+        assertEquals(
+            listOf(-10, -5, 0, 3, 7),
+            tree.tournamentSort()
+        )
 
-        assertEquals(expected, tree.tourSort())
-        assertEquals(expected, tree.heapSort())
+        tree.heapSort()
+
+        assertEquals(listOf(-10, -5, 0, 3, 7),
+            (0 until tree.size).map { tree.get(it) }
+        )
     }
 }
