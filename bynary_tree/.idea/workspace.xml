@@ -8,11 +8,6 @@
       <change afterPath="$PROJECT_DIR$/../AVLTree/src/main/kotlin/AVLNode.kt" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../AVLTree/src/main/kotlin/AVLTree.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../bynaryTreeArr/src/main/kotlin/ArrBinaryTree.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../bynaryTreeArr/src/main/kotlin/ArrBinaryTree.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../bynary_Search_tree/src/main/kotlin/BinarySearchTree.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../bynary_Search_tree/src/main/kotlin/BinarySearchTree.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../bynary_Search_tree/src/main/kotlin/Node.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../bynary_Search_tree/src/main/kotlin/Node.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/kotlin/BynaryTree.kt" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/kotlin/BynaryTree.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/kotlin/BynartTreeTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/kotlin/BynartTreeTest.kt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -131,7 +126,15 @@
       <option name="project" value="LOCAL" />
       <updated>1794724542454</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="add Bynary Tree">
+      <option name="closed" value="true" />
+      <created>1796730194622</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796730194622</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
