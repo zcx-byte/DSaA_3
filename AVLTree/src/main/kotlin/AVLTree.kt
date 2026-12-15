@@ -1,208 +1,262 @@
-class AvlTree<T : Comparable<T>> {
+class AVLTree {
 
-    private var root: Node<T>? = null  // корень дерева
+    // Корень дерева. Изначально дерево пустое
+    var root: Node? = null
 
-    // Количество элементов в дереве
-    var size: Int = 0
-        private set
-
-    // Получаем высоту узла. Если узла нет, его высота равна 0
-    private fun h(n: Node<T>?) = n?.height ?: 0
-
-    // Фактор баланса: разница высот левого и правого поддеревьев
-    private fun balance(n: Node<T>?) =
-        if (n == null) 0 else h(n.left) - h(n.right)
-
-    // Пересчитываем высоту узла по высотам его потомков
-    private fun update(n: Node<T>) {
-        n.height = 1 + maxOf(h(n.left), h(n.right))
+    // Возвращаем высоту узла.
+    // Если узла нет, его высота равна 0
+    private fun height(node: Node?): Int {
+        return node?.height ?: 0
     }
 
-    // Правый поворот: используется, когда левое поддерево слишком высокое
-    private fun rotateRight(y: Node<T>): Node<T> {
-
-        val x = y.left!!       // левый потомок становится новым корнем
-        y.left = x.right       // переносим правое поддерево x к узлу y
-        x.right = y            // узел y становится правым потомком x
-
-        // Обновляем высоты сначала нижнего, затем верхнего узла
-        update(y)
-        update(x)
-
-        return x               // возвращаем новый корень поддерева
+    // Высота узла равна максимальной высоте
+    // его поддеревьев плюс сам узел
+    private fun updateHeight(node: Node) {
+        node.height = maxOf(
+            height(node.left),
+            height(node.right)
+        ) + 1
     }
 
-    // Левый поворот: используется, когда правое поддерево слишком высокое
-    private fun rotateLeft(x: Node<T>): Node<T> {
-
-        val y = x.right!!      // правый потомок становится новым корнем
-        x.right = y.left       // переносим левое поддерево y к узлу x
-        y.left = x             // узел x становится левым потомком y
-
-        // Пересчитываем высоты после изменения связей
-        update(x)
-        update(y)
-
-        return y               // возвращаем новый корень поддерева
+    // Коэффициент баланса:
+    // высота левого поддерева минус высота правого.
+    // Для сбалансированного узла допустимы -1, 0, 1
+    private fun balanceFactor(node: Node): Int {
+        return height(node.left) - height(node.right)
     }
 
-    // Проверяем баланс узла и при необходимости выполняем повороты
-    private fun rebalance(n: Node<T>): Node<T> {
+    // Правый поворот применяется,
+    // когда левое поддерево слишком высокое
+    private fun rotateRight(node: Node): Node {
 
-        update(n)              // сначала пересчитываем высоту узла
-        val b = balance(n)     // получаем фактор баланса
+        // Левый потомок становится новым корнем
+        val newRoot = node.left!!
 
-        // Левое поддерево выше правого на две или более единицы
-        if (b > 1) {
+        // Переносим правое поддерево нового корня
+        // в левое поддерево старого корня
+        node.left = newRoot.right
 
-            // Если левое поддерево наклонено вправо (LR),
-            // сначала выполняем левый поворот
-            if (balance(n.left) < 0) {
-                n.left = rotateLeft(n.left!!)
+        // Старый корень становится правым потомком
+        newRoot.right = node
+
+        // После изменения структуры пересчитываем высоты.
+        // Сначала старого корня, затем нового
+        updateHeight(node)
+        updateHeight(newRoot)
+
+        return newRoot
+    }
+
+    // Левый поворот применяется,
+    // когда правое поддерево слишком высокое
+    private fun rotateLeft(node: Node): Node {
+
+        // Правый потомок становится новым корнем
+        val newRoot = node.right!!
+
+        // Переносим поддерево, чтобы не потерять узлы
+        node.right = newRoot.left
+
+        // Старый корень становится левым потомком
+        newRoot.left = node
+
+        updateHeight(node)
+        updateHeight(newRoot)
+
+        return newRoot
+    }
+
+    // Восстановление баланса узла
+    private fun balance(node: Node): Node {
+
+        // После вставки или удаления высота могла измениться
+        updateHeight(node)
+
+        // Левое поддерево выше правого больше чем на 1
+        if (balanceFactor(node) > 1) {
+
+            // Если левый потомок наклонён вправо,
+            // сначала делаем левый поворот потомка.
+            // Это часть двойного поворота
+            if (balanceFactor(node.left!!) < 0) {
+                node.left = rotateLeft(node.left!!)
             }
 
-            // Затем выполняем правый поворот (LL или завершение LR)
-            return rotateRight(n)
+            // Выполняем правый поворот самого узла
+            return rotateRight(node)
         }
 
-        // Правое поддерево выше левого на две или более единицы
-        if (b < -1) {
+        // Правое поддерево выше левого больше чем на 1
+        if (balanceFactor(node) < -1) {
 
-            // Если правое поддерево наклонено влево (RL),
-            // сначала выполняем правый поворот
-            if (balance(n.right) > 0) {
-                n.right = rotateRight(n.right!!)
+            // Если правый потомок наклонён влево,
+            // сначала поворачиваем его вправо
+            if (balanceFactor(node.right!!) > 0) {
+                node.right = rotateRight(node.right!!)
             }
 
-            // Затем выполняем левый поворот (RR или завершение RL)
-            return rotateLeft(n)
+            return rotateLeft(node)
         }
 
-        // Если баланс в пределах от -1 до 1, поворот не нужен
-        return n
+        // Если баланс не нарушен, повороты не нужны
+        return node
     }
 
-
-    // Добавляем элемент и возвращаем true, если он действительно добавлен
-    fun insert(key: T): Boolean {
-
-        val before = size     // запоминаем количество элементов до вставки
-
-        root = insert(root, key) // запускаем рекурсивную вставку от корня
-
-        return size > before  // проверяем, увеличился ли размер дерева
+    // Публичная функция вставки.
+    // Корень может измениться после балансировки
+    fun insert(value: Int) {
+        root = insertNode(root, value)
     }
 
-    // Рекурсивно ищем место для нового элемента
-    private fun insert(n: Node<T>?, key: T): Node<T> {
+    // Рекурсивная вставка элемента
+    private fun insertNode(node: Node?, value: Int): Node {
 
-        // Если дошли до пустого места, создаём новый узел
-        if (n == null) {
-            size++
-            return Node(key)
+        // Если дошли до пустого места,
+        // создаём новый узел
+        if (node == null) {
+            return Node(value)
         }
 
-        // Сравниваем добавляемое значение со значением текущего узла
-        val c = key.compareTo(n.key)
+        // Меньшие значения находятся слева,
+        // большие значения — справа
+        if (value < node.value) {
+            node.left = insertNode(node.left, value)
 
-        when {
-            // Если значение меньше, продолжаем поиск слева
-            c < 0 -> n.left = insert(n.left, key)
+        } else if (value > node.value) {
+            node.right = insertNode(node.right, value)
 
-            // Если значение больше, продолжаем поиск справа
-            c > 0 -> n.right = insert(n.right, key)
+        } else {
 
-            // Если значения равны, ничего не добавляем
-            else -> return n
+            // Одинаковые элементы не добавляем
+            return node
         }
 
-        // После вставки возвращаемся вверх и восстанавливаем баланс
-        return rebalance(n)
+        // При возвращении из рекурсии
+        // балансируем каждый узел на пути к корню
+        return balance(node)
     }
 
+    // Поиск минимального элемента поддерева.
+    // В бинарном дереве поиска минимум находится слева
+    private fun findMin(node: Node): Node {
+        var current = node
 
-    // Удаляем элемент и возвращаем true, если он был найден
-    fun remove(key: T): Boolean {
+        while (current.left != null) {
+            current = current.left!!
+        }
 
-        val before = size     // запоминаем размер до удаления
-
-        root = remove(root, key) // запускаем рекурсивное удаление
-
-        return size < before  // проверяем, уменьшился ли размер дерева
+        return current
     }
 
-    // Рекурсивное удаление элемента
-    private fun remove(n: Node<T>?, key: T): Node<T>? {
+    // Публичная функция удаления
+    fun delete(value: Int) {
+        root = deleteNode(root, value)
+    }
 
-        // Если узел отсутствует, элемент не найден
-        if (n == null) return null
+    private fun deleteNode(node: Node?, value: Int): Node? {
 
-        val c = key.compareTo(n.key)
+        // Если дошли до пустого узла,
+        // удаляемого значения в дереве нет
+        if (node == null) {
+            return null
+        }
 
-        when {
-            // Искомое значение меньше текущего — ищем слева
-            c < 0 -> n.left = remove(n.left, key)
+        // Ищем удаляемый элемент
+        if (value < node.value) {
+            node.left = deleteNode(node.left, value)
 
-            // Искомое значение больше текущего — ищем справа
-            c > 0 -> n.right = remove(n.right, key)
+        } else if (value > node.value) {
+            node.right = deleteNode(node.right, value)
 
-            // Нашли узел, который необходимо удалить
-            else -> {
+        } else {
 
-                // Если у узла нет одного из потомков,
-                // заменяем его оставшимся потомком
-                if (n.left == null || n.right == null) {
-                    size--
-                    return n.left ?: n.right
-                }
+            // Мы нашли удаляемый узел
 
-                // Если есть оба потомка, ищем минимальный элемент
-                // в правом поддереве (самый левый узел)
-                var m = n.right!!
+            // Случай 1: нет левого потомка.
+            // Правый потомок занимает место удалённого узла.
+            // Если потомков вообще нет, вернётся null
+            if (node.left == null) {
+                return node.right
+            }
 
-                while (m.left != null) {
-                    m = m.left!!
-                }
+            // Случай 2: нет правого потомка.
+            // Левый потомок занимает место удалённого узла
+            if (node.right == null) {
+                return node.left
+            }
 
-                // Копируем значение найденного узла
-                n.key = m.key
+            // Случай 3: есть оба потомка.
+            // Находим минимальный элемент справа
+            val min = findMin(node.right!!)
 
-                // Удаляем исходный узел с минимальным значением
-                // При этом size уменьшится внутри повторного вызова
-                n.right = remove(n.right, m.key)
+            // Заменяем удаляемое значение найденным.
+            // Так сохраняется порядок бинарного дерева поиска
+            node.value = min.value
+
+            // Удаляем исходный узел с минимальным значением,
+            // чтобы в дереве не было дубликатов
+            node.right = deleteNode(node.right, min.value)
+        }
+
+        // После удаления баланс мог нарушиться
+        return balance(node)
+    }
+
+    // Поиск элемента
+    fun search(value: Int): Boolean {
+
+        // Начинаем поиск с корня
+        var current = root
+
+        while (current != null) {
+
+            // Если значения совпали, элемент найден
+            if (value == current.value) {
+                return true
+            }
+
+            // Выбираем нужное поддерево
+            if (value < current.value) {
+                current = current.left
+            } else {
+                current = current.right
             }
         }
 
-        // После удаления восстанавливаем баланс текущего поддерева
-        return rebalance(n)
-    }
-
-    // Проверяем, существует ли заданное значение в дереве
-    fun contains(key: T): Boolean {
-
-        var cur = root  // начинаем поиск с корня
-
-        while (cur != null) {
-
-            // Сравниваем искомое значение с текущим узлом
-            val c = key.compareTo(cur.key)
-
-            cur = when {
-                // Если значение меньше, переходим в левое поддерево
-                c < 0 -> cur.left
-
-                // Если значение больше, переходим в правое поддерево
-                c > 0 -> cur.right
-
-                // Если значения равны, элемент найден
-                else -> return true
-            }
-        }
-
-        // Если дошли до пустого узла, такого элемента нет
+        // Дошли до пустого места — элемента нет
         return false
     }
 
-    // Возвращаем высоту всего дерева
-    fun height() = h(root)
+    // Симметричный обход: левое поддерево,
+    // текущий узел, правое поддерево.
+    // Благодаря этому числа выводятся по возрастанию
+    fun printTree(node: Node? = root) {
+        if (node != null) {
+            printTree(node.left)
+            print("${node.value} ")
+            printTree(node.right)
+        }
+    }
+}
+
+fun main() {
+    val tree = AVLTree()
+
+    // Добавляем элементы
+    tree.insert(10)
+    tree.insert(20)
+    tree.insert(30)
+    tree.insert(15)
+    tree.insert(5)
+
+    tree.printTree()
+    println()
+
+    // Проверяем наличие элемента
+    println(tree.search(15))
+
+    // Удаляем элемент
+    tree.delete(20)
+
+    tree.printTree()
 }
