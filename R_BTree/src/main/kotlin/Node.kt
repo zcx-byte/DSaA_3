@@ -1,9 +1,17 @@
-// Узел дерева. red = true — красный, false — чёрный.
-data class Node<T>(
-    var key: T?,
-    var red: Boolean
-) {
-    lateinit var left: Node<T>
-    lateinit var right: Node<T>
-    lateinit var parent: Node<T>
+// Узел красно-чёрного дерева.
+// Дженерик T позволяет хранить элементы разных типов.
+class Node<T>(var value: T) {
+
+    // Новый узел создаётся красным,
+    // чтобы не изменять количество чёрных узлов на пути.
+    var red = true
+
+    // Ссылки на левого и правого потомков.
+    var left: Node<T>? = null
+    var right: Node<T>? = null
+
+    // Ссылка на родительский узел.
+    // Необходима для перемещения вверх по дереву
+    // при выполнении балансировки.
+    var parent: Node<T>? = null
 }

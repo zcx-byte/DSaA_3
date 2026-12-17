@@ -1,352 +1,775 @@
-class RBTree<T : Comparable<T>> {
+class RedBlackTree<T : Comparable<T>> {
 
-    // NIL — общий чёрный узел, обозначающий отсутствие потомка.
-    private val nil = Node<T>(null, false).also {
-        it.left = it
-        it.right = it
-        it.parent = it
-    }
+    /*
+    Основные свойства красно-чёрного дерева:
 
-    private var root: Node<T> = nil
+    1. Каждый узел либо красный, либо чёрный.
+    2. Корень дерева всегда чёрный.
+    3. Отсутствующие потомки (null) считаются чёрными.
+    4. У красного узла не может быть красного потомка.
+    5. Все пути от одного узла до null содержат
+       одинаковое количество чёрных узлов.
+    */
 
-    var size: Int = 0
+    // Изначально дерево пустое.
+    var root: Node<T>? = null
         private set
 
-    // левый поворот
-    private fun rotateLeft(x: Node<T>) {
-        val y = x.right
+    // Количество элементов в дереве.
+    var size = 0
+        private set
 
-        // Переносим левое поддерево y к x.
-        x.right = y.left
-        if (y.left !== nil) {
-            y.left.parent = x
-        }
-
-        // Поднимаем y на место x.
-        y.parent = x.parent
-
-        if (x.parent === nil) {
-            root = y
-        } else if (x === x.parent.left) {
-            x.parent.left = y
-        } else {
-            x.parent.right = y
-        }
-
-        // x становится левым потомком y.
-        y.left = x
-        x.parent = y
+    // Проверяем, является ли узел красным.
+    // Если узел равен null, возвращаем false,
+    // поскольку отсутствующий узел считается чёрным.
+    private fun isRed(node: Node<T>?): Boolean {
+        return node != null && node.red
     }
 
-    // Правый поворот
-    private fun rotateRight(y: Node<T>) {
-        val x = y.left
+    // ЗАМЕНА УЗЛА
+    // Заменяем один узел другим, сохраняя связь
+    // с родительским узлом.
+    // Метод используется при поворотах и удалении.
+    private fun replaceNode(oldNode: Node<T>, newNode: Node<T>?) {
 
-        // Переносим правое поддерево x к y.
-        y.left = x.right
-        if (x.right !== nil) {
-            x.right.parent = y
-        }
+        val parent = oldNode.parent
 
-        // Поднимаем x на место y.
-        x.parent = y.parent
+        // Если родителя нет, заменяем корень дерева.
+        if (parent == null) {
+            root = newNode
 
-        if (y.parent === nil) {
-            root = x
-        } else if (y === y.parent.left) {
-            y.parent.left = x
+        } else if (oldNode === parent.left) {
+
+            // Старый узел являлся левым потомком.
+            parent.left = newNode
+
         } else {
-            y.parent.right = x
+
+            // Старый узел являлся правым потомком.
+            parent.right = newNode
         }
 
-        // y становится правым потомком x.
-        x.right = y
-        y.parent = x
+        // Обновляем ссылку на родителя нового узла.
+        newNode?.parent = parent
+
+        oldNode.parent = null
     }
 
-    // вставка
-    fun insert(key: T): Boolean {
-        var parent = nil
+    // МАЛЫЙ ЛЕВЫЙ ПОВОРОТ
+    /*
+        До поворота:       После поворота:
+
+            10                  20
+              \                /  \
+               20            10    30
+                 \
+                  30
+
+        Правый потомок становится новым корнем
+        рассматриваемого поддерева.
+    */
+
+    private fun rotateLeft(node: Node<T>) {
+
+        // Правый потомок становится новым корнем.
+        val newRoot = node.right!!
+
+        // Левое поддерево нового корня переносим
+        // вправо от старого корня.
+        // Это позволяет сохранить все элементы.
+        node.right = newRoot.left
+
+        // У перенесённого поддерева меняется родитель.
+        node.right?.parent = node
+
+        // Новый корень занимает место старого.
+        replaceNode(node, newRoot)
+
+        // Старый корень становится левым потомком.
+        newRoot.left = node
+        node.parent = newRoot
+    }
+
+    // МАЛЫЙ ПРАВЫЙ ПОВОРОТ
+    /*
+        До поворота:       После поворота:
+
+              30                20
+             /                 /  \
+           20                10    30
+          /
+        10
+
+        Левый потомок становится новым корнем
+        рассматриваемого поддерева.
+    */
+
+    private fun rotateRight(node: Node<T>) {
+
+        // Левый потомок становится новым корнем.
+        val newRoot = node.left!!
+
+        // Правое поддерево нового корня переносим
+        // в левое поддерево старого корня.
+        node.left = newRoot.right
+
+        // Обновляем ссылку на родителя
+        // у перенесённого поддерева.
+        node.left?.parent = node
+
+        // Новый корень занимает место старого.
+        replaceNode(node, newRoot)
+
+        // Старый корень становится правым потомком.
+        newRoot.right = node
+        node.parent = newRoot
+    }
+
+    // ВСТАВКА ЭЛЕМЕНТА
+
+    fun insert(value: T) {
+
         var current = root
+        var parent: Node<T>? = null
 
-        // Ищем место для нового узла.
-        while (current !== nil) {
+        // Ищем свободное место для нового элемента.
+        // Одновременно запоминаем будущего родителя.
+        while (current != null) {
+
             parent = current
 
-            val c = key.compareTo(current.key!!)
+            // Меньшие значения находятся слева,
+            // большие значения находятся справа.
+            if (value < current.value) {
+                current = current.left
 
-            when {
-                c < 0 -> current = current.left
-                c > 0 -> current = current.right
-                else -> return false
+            } else if (value > current.value) {
+                current = current.right
+
+            } else {
+
+                // Одинаковые элементы не добавляем.
+                return
             }
         }
 
         // Создаём новый красный узел.
-        val node = Node<T>(key, true).also {
-            it.left = nil
-            it.right = nil
-            it.parent = parent
-        }
+        val newNode = Node(value)
 
-        if (parent === nil) {
-            root = node
-        } else if (key < parent.key!!) {
-            parent.left = node
+        newNode.parent = parent
+
+        // Если дерево было пустым,
+        // новый узел становится корнем.
+        if (parent == null) {
+            root = newNode
+
+        } else if (value < parent.value) {
+            parent.left = newNode
+
         } else {
-            parent.right = node
+            parent.right = newNode
         }
 
         size++
 
-        // Исправляем возможные нарушения правил дерева.
-        fixInsert(node)
-
-        return true
+        // После вставки могли нарушиться
+        // цветовые свойства дерева.
+        balanceInsert(newNode)
     }
 
-    // Восстановление свойств после вставки.
-    private fun fixInsert(node: Node<T>) {
-        var z = node
+    // БАЛАНСИРОВКА ПОСЛЕ ВСТАВКИ
+    /*
+        Например:
 
-        while (z.parent.red) {
+                    30(B)
+                   /     \
+                20(R)    40(R)
+                /
+             10(R)
 
-            // Родитель находится слева от дедушки.
-            if (z.parent === z.parent.parent.left) {
+        10 — текущий узел.
+        20 — родитель.
+        30 — дедушка.
+        40 — дядя.
 
-                val uncle = z.parent.parent.right
+        Дядя — второй потомок дедушки,
+        то есть брат родителя текущего узла.
 
-                // Случай 1: дядя красный.
-                // Перекрашиваем родителя, дядю и дедушку.
-                if (uncle.red) {
-                    z.parent.red = false
-                    uncle.red = false
-                    z.parent.parent.red = true
-                    z = z.parent.parent
-                } else {
+        Если родитель чёрный, балансировка не требуется.
 
-                    // Случай 2: узел справа от родителя.
-                    if (z === z.parent.right) {
-                        z = z.parent
-                        rotateLeft(z)
-                    }
+        Если родитель красный, необходимо проверить
+        цвет дяди и выполнить перекрашивание
+        или повороты.
+    */
 
-                    // Случай 3: узел слева.
-                    z.parent.red = false
-                    z.parent.parent.red = true
-                    rotateRight(z.parent.parent)
-                }
+    private fun balanceInsert(node: Node<T>) {
+        var current = node
+
+        // Два красных узла не могут идти подряд.
+        // Пока родитель красный, исправляем нарушение.
+        while (isRed(current.parent)) {
+
+            val parent = current.parent!!
+            val grandparent = parent.parent!!
+
+            // Определяем, является ли родитель
+            // левым потомком дедушки.
+            val parentOnLeft = parent === grandparent.left
+
+            // Дядя находится с противоположной стороны.
+            val uncle = if (parentOnLeft) {
+                grandparent.right
+            } else {
+                grandparent.left
+            }
+
+            // СЛУЧАЙ 1. ДЯДЯ КРАСНЫЙ
+            /*
+                До:                  После:
+
+                    30(B)                30(R)
+                   /     \              /     \
+                20(R)    40(R)       20(B)    40(B)
+                /                    /
+             10(R)                10(R)
+
+                Родителя и дядю делаем чёрными.
+                Дедушку делаем красным.
+
+                Количество чёрных узлов
+                на каждом пути сохраняется.
+            */
+
+            if (uncle != null && uncle.red) {
+
+                parent.red = false
+                uncle.red = false
+                grandparent.red = true
+
+                // После перекрашивания нарушение
+                // могло возникнуть выше по дереву.
+                // Продолжаем балансировку с дедушки.
+                current = grandparent
+
+                continue
+            }
+
+            // СЛУЧАЙ 2. ДЯДЯ ЧЁРНЫЙ ИЛИ ОТСУТСТВУЕТ
+            /*
+                В зависимости от расположения узлов
+                возможны четыре случая:
+
+                LL — малый правый поворот.
+                RR — малый левый поворот.
+                LR — большой правый поворот.
+                RL — большой левый поворот.
+            */
+
+            // СЛУЧАЙ LR. ЛЕВЫЙ-ПРАВЫЙ
+            /*
+                   30             30
+                  /              /
+                10      →      20
+                  \           /
+                   20       10
+
+                Сначала выполняем левый поворот родителя.
+                Таким образом превращаем случай LR в LL.
+            */
+
+            if (parentOnLeft && current === parent.right) {
+                rotateLeft(parent)
+            }
+
+            // СЛУЧАЙ RL. ПРАВЫЙ-ЛЕВЫЙ
+            /*
+                10              10
+                  \               \
+                   30     →        20
+                  /                  \
+                20                    30
+
+                Сначала выполняем правый поворот родителя.
+                Таким образом превращаем случай RL в RR.
+            */
+
+            else if (!parentOnLeft && current === parent.left) {
+                rotateRight(parent)
+            }
+
+            // После дополнительного поворота структура
+            // поддерева могла измениться.
+            // Определяем будущий корень поддерева.
+            val newRoot = if (parentOnLeft) {
+                grandparent.left!!
+            } else {
+                grandparent.right!!
+            }
+
+            // Перекрашиваем будущий корень в чёрный цвет,
+            // а дедушку в красный.
+            newRoot.red = false
+            grandparent.red = true
+
+            // СЛУЧАЙ LL. ЛЕВЫЙ-ЛЕВЫЙ
+            /*
+                    30(B)             20(B)
+                    /                /     \
+                 20(R)      →     10(R)    30(R)
+                 /
+              10(R)
+
+                Выполняем малый правый поворот дедушки.
+                Также завершаем двойной поворот LR.
+            */
+
+            if (parentOnLeft) {
+                rotateRight(grandparent)
 
             } else {
 
-                // Симметричная ситуация: родитель справа.
-                val uncle = z.parent.parent.left
+                // СЛУЧАЙ RR. ПРАВЫЙ-ПРАВЫЙ
+                /*
+                    10(B)                20(B)
+                        \               /     \
+                        20(R)   →    10(R)    30(R)
+                            \
+                            30(R)
 
-                if (uncle.red) {
-                    z.parent.red = false
-                    uncle.red = false
-                    z.parent.parent.red = true
-                    z = z.parent.parent
-                } else {
+                    Выполняем малый левый поворот дедушки.
+                    Также завершаем двойной поворот RL.
+                */
 
-                    if (z === z.parent.left) {
-                        z = z.parent
-                        rotateRight(z)
-                    }
-
-                    z.parent.red = false
-                    z.parent.parent.red = true
-                    rotateLeft(z.parent.parent)
-                }
+                rotateLeft(grandparent)
             }
+
+            // После поворота нарушение устранено.
+            break
         }
 
-        // Корень всегда должен быть чёрным.
-        root.red = false
+        // После всех поворотов и перекрашиваний
+        // корень обязательно делаем чёрным.
+        root?.red = false
     }
 
-    // поиск
-    fun contains(key: T): Boolean {
+    // ПОИСК ЭЛЕМЕНТА
+
+    // Возвращаем ссылку на найденный узел.
+    // Метод используется при поиске и удалении.
+    private fun findNode(value: T): Node<T>? {
+
         var current = root
 
-        while (current !== nil) {
-            val c = key.compareTo(current.key!!)
+        while (current != null) {
 
-            when {
-                c < 0 -> current = current.left
-                c > 0 -> current = current.right
-                else -> return true
-            }
-        }
+            if (value < current.value) {
+                current = current.left
 
-        return false
-    }
+            } else if (value > current.value) {
+                current = current.right
 
-    // удаление
-    fun remove(key: T): Boolean {
-        val z = findNode(key) ?: return false
-
-        var y = z
-        var originalColor = y.red
-        val x: Node<T>
-
-        // Если нет левого потомка.
-        if (z.left === nil) {
-            x = z.right
-            transplant(z, z.right)
-        }
-
-        // Если нет правого потомка.
-        else if (z.right === nil) {
-            x = z.left
-            transplant(z, z.left)
-        }
-
-        // Если есть оба потомка.
-        else {
-            // Ищем минимальный узел справа.
-            y = minimum(z.right)
-            originalColor = y.red
-            x = y.right
-
-            if (y.parent === z) {
-                x.parent = y
             } else {
-                transplant(y, y.right)
-                y.right = z.right
-                y.right.parent = y
-            }
 
-            // Ставим найденный узел на место удаляемого.
-            transplant(z, y)
-            y.left = z.left
-            y.left.parent = y
-            y.red = z.red
-        }
-
-        size--
-
-        // Если удалили чёрный узел, восстанавливаем баланс.
-        if (!originalColor) {
-            fixDelete(x)
-        }
-
-        return true
-    }
-
-    // Поиск узла по значению.
-    private fun findNode(key: T): Node<T>? {
-        var current = root
-
-        while (current !== nil) {
-            val c = key.compareTo(current.key!!)
-
-            current = when {
-                c < 0 -> current.left
-                c > 0 -> current.right
-                else -> return current
+                // Если значение не меньше и не больше,
+                // значит, искомый элемент найден.
+                return current
             }
         }
 
+        // Дошли до пустого места.
+        // Искомого элемента в дереве нет.
         return null
     }
 
-    // Поиск минимального узла поддерева.
-    private fun minimum(node: Node<T>): Node<T> {
+    fun search(value: T): Boolean {
+        return findNode(value) != null
+    }
+
+    // ПОИСК МИНИМАЛЬНОГО ЭЛЕМЕНТА
+
+    // В бинарном дереве поиска минимальный элемент
+    // находится в крайнем левом узле.
+    private fun findMin(node: Node<T>): Node<T> {
         var current = node
 
-        while (current.left !== nil) {
-            current = current.left
+        while (current.left != null) {
+            current = current.left!!
         }
 
         return current
     }
 
-    // Замена одного поддерева другим.
-    private fun transplant(u: Node<T>, v: Node<T>) {
-        if (u.parent === nil) {
-            root = v
-        } else if (u === u.parent.left) {
-            u.parent.left = v
-        } else {
-            u.parent.right = v
+    // УДАЛЕНИЕ ЭЛЕМЕНТА
+    /*
+        При удалении возможны три основных случая:
+
+        - У узла нет потомков.
+        - У узла один потомок.
+        - У узла два потомка.
+
+        Удаление красного листа не изменяет чёрную высоту.
+
+        Удаление чёрного узла может нарушить количество
+        чёрных узлов на пути, поэтому может потребоваться
+        дополнительная балансировка.
+    */
+
+    fun delete(value: T) {
+
+        // Ищем удаляемый узел.
+        // Если элемента нет, завершаем удаление.
+        var current = findNode(value) ?: return
+
+        // СЛУЧАЙ 1. У УЗЛА ДВА ПОТОМКА
+        /*
+                    20
+                   /  \
+                 10    30
+                      /  \
+                    25    40
+
+            При удалении 20 находим минимальный
+            элемент правого поддерева — 25.
+
+            Копируем его значение в удаляемый узел.
+            Затем удаляем исходный узел 25.
+
+            Таким образом сохраняется порядок
+            элементов бинарного дерева поиска.
+        */
+
+        if (current.left != null && current.right != null) {
+
+            val min = findMin(current.right!!)
+
+            // Копируем только значение.
+            // Цвет и ссылки текущего узла сохраняются.
+            current.value = min.value
+
+            // Теперь необходимо удалить исходный
+            // минимальный узел правого поддерева.
+            current = min
         }
 
-        v.parent = u.parent
+        // После предыдущего преобразования
+        // у удаляемого узла не более одного потомка.
+        val child = current.left ?: current.right
+
+        // СЛУЧАЙ 2. У УЗЛА ОДИН ПОТОМОК
+        /*
+                До:              После:
+
+                20(B)             10(B)
+                /
+             10(R)
+
+            В корректном красно-чёрном дереве
+            единственный потомок всегда красный,
+            а его родитель чёрный.
+
+            Потомок занимает место удалённого узла
+            и перекрашивается в чёрный цвет.
+        */
+
+        if (child != null) {
+
+            replaceNode(current, child)
+
+            // Компенсируем удаление чёрного узла,
+            // сохраняя чёрную высоту.
+            child.red = false
+
+            current.left = null
+            current.right = null
+
+        } else {
+
+            // СЛУЧАЙ 3. У УЗЛА НЕТ ПОТОМКОВ
+
+            // Если лист чёрный, его удаление уменьшит
+            // количество чёрных узлов на одном из путей.
+            if (!current.red) {
+
+                // Временно оставляем удаляемый лист в дереве,
+                // чтобы сохранить ссылки на родителя и брата.
+                balanceDelete(current)
+            }
+
+            // Красный лист удаляем непосредственно.
+            // Чёрный лист удаляем после балансировки.
+            replaceNode(current, null)
+        }
+
+        size--
     }
 
-    // Восстановление свойств после удаления.
-    private fun fixDelete(node: Node<T>) {
-        var x = node
+    // БАЛАНСИРОВКА ПОСЛЕ УДАЛЕНИЯ
+    /*
+        При удалении чёрного листа возникает нехватка
+        одного чёрного узла на соответствующем пути.
 
-        while (x !== root && !x.red) {
+        Это состояние называют двойной чернотой.
 
-            if (x === x.parent.left) {
-                var sibling = x.parent.right
+        Дополнительный цвет в узле не хранится.
+        Нехватка чёрного цвета учитывается алгоритмом.
 
-                // Случай 1: брат красный.
-                if (sibling.red) {
-                    sibling.red = false
-                    x.parent.red = true
-                    rotateLeft(x.parent)
-                    sibling = x.parent.right
-                }
+        Например:
 
-                // Случай 2: оба потомка брата чёрные.
-                if (!sibling.left.red && !sibling.right.red) {
-                    sibling.red = true
-                    x = x.parent
+                   20(B)
+                  /     \
+               10(B)    40(B)
+                        /   \
+                     30(R)  50(R)
+
+        Если удаляем узел 10:
+
+        20 — родитель.
+        40 — брат.
+        30 — ближний потомок брата.
+        50 — дальний потомок брата.
+
+        Если удаляемый узел находится справа,
+        расположение ближнего и дальнего потомков
+        рассматривается зеркально.
+    */
+
+    private fun balanceDelete(node: Node<T>) {
+        var current = node
+
+        // Продолжаем балансировку, пока не достигли корня
+        // или узла, который можно перекрасить в чёрный.
+        while (current !== root && !current.red) {
+
+            val parent = current.parent!!
+
+            // Определяем, с какой стороны от родителя
+            // находится текущий узел.
+            val isLeft = current === parent.left
+
+            // Брат находится с противоположной стороны.
+            var brother = if (isLeft) {
+                parent.right!!
+            } else {
+                parent.left!!
+            }
+
+            // СЛУЧАЙ 1. БРАТ КРАСНЫЙ
+            /*
+                    20(B)
+                   /     \
+                10(B)    40(R)
+                         /   \
+                      30(B)  50(B)
+
+                Брата перекрашиваем в чёрный цвет,
+                а родителя в красный.
+
+                Затем выполняем поворот вокруг родителя.
+                У текущего узла появляется новый чёрный брат.
+            */
+
+            if (brother.red) {
+
+                brother.red = false
+                parent.red = true
+
+                if (isLeft) {
+                    rotateLeft(parent)
                 } else {
-
-                    // Случай 3: правый потомок брата чёрный.
-                    if (!sibling.right.red) {
-                        sibling.left.red = false
-                        sibling.red = true
-                        rotateRight(sibling)
-                        sibling = x.parent.right
-                    }
-
-                    // Случай 4: правый потомок брата красный.
-                    sibling.red = x.parent.red
-                    x.parent.red = false
-                    sibling.right.red = false
-                    rotateLeft(x.parent)
-                    x = root
+                    rotateRight(parent)
                 }
+
+                // После поворота брат изменился.
+                brother = if (isLeft) {
+                    parent.right!!
+                } else {
+                    parent.left!!
+                }
+            }
+
+            // Ближний потомок брата находится
+            // со стороны текущего узла.
+            val nearChild = if (isLeft) {
+                brother.left
+            } else {
+                brother.right
+            }
+
+            // Дальний потомок находится
+            // с противоположной стороны.
+            val farChild = if (isLeft) {
+                brother.right
+            } else {
+                brother.left
+            }
+
+            // СЛУЧАЙ 2. БРАТ ЧЁРНЫЙ,
+            // ОБА ЕГО ПОТОМКА ЧЁРНЫЕ
+            /*
+                Перекрашиваем брата в красный цвет.
+
+                Таким образом уменьшаем чёрную высоту
+                соседнего поддерева на единицу.
+
+                Нехватка чёрного цвета переносится
+                на родителя.
+            */
+
+            if (!isRed(nearChild) && !isRed(farChild)) {
+
+                brother.red = true
+
+                // Продолжаем балансировку уровнем выше.
+                current = parent
+
+                continue
+            }
+
+            // СЛУЧАЙ 3. БРАТ ЧЁРНЫЙ,
+            // БЛИЖНИЙ ПОТОМОК КРАСНЫЙ,
+            // ДАЛЬНИЙ ПОТОМОК ЧЁРНЫЙ
+            /*
+                    20(B)
+                   /     \
+                10(B)    40(B)
+                         /
+                      30(R)
+
+                Перекрашиваем ближнего потомка в чёрный,
+                а брата в красный.
+
+                Выполняем поворот вокруг брата,
+                чтобы дальний потомок нового брата
+                оказался красным.
+            */
+
+            if (!isRed(farChild)) {
+
+                // Ближний потомок обязательно красный,
+                // поскольку случай двух чёрных потомков
+                // был обработан выше.
+                val newbrother = nearChild!!
+
+                newbrother.red = false
+                brother.red = true
+
+                if (isLeft) {
+                    rotateRight(brother)
+                } else {
+                    rotateLeft(brother)
+                }
+
+                // После поворота ближний потомок
+                // становится новым братом.
+                brother = newbrother
+            }
+
+            // СЛУЧАЙ 4. БРАТ ЧЁРНЫЙ,
+            // ДАЛЬНИЙ ПОТОМОК КРАСНЫЙ
+            /*
+                    20(B)
+                   /     \
+                10(B)    40(B)
+                             \
+                             50(R)
+
+                Брат получает цвет родителя.
+                Родитель становится чёрным.
+                Дальний потомок становится чёрным.
+
+                После поворота вокруг родителя
+                чёрная высота выравнивается с учётом
+                предстоящего удаления листа.
+            */
+
+            brother.red = parent.red
+            parent.red = false
+
+            if (isLeft) {
+
+                // Дальний потомок находится справа.
+                brother.right!!.red = false
+
+                rotateLeft(parent)
 
             } else {
 
-                // Симметричные случаи: брат находится слева.
-                var sibling = x.parent.left
+                // Дальний потомок находится слева.
+                brother.left!!.red = false
 
-                if (sibling.red) {
-                    sibling.red = false
-                    x.parent.red = true
-                    rotateRight(x.parent)
-                    sibling = x.parent.left
-                }
-
-                if (!sibling.right.red && !sibling.left.red) {
-                    sibling.red = true
-                    x = x.parent
-                } else {
-
-                    if (!sibling.left.red) {
-                        sibling.right.red = false
-                        sibling.red = true
-                        rotateLeft(sibling)
-                        sibling = x.parent.left
-                    }
-
-                    sibling.red = x.parent.red
-                    x.parent.red = false
-                    sibling.left.red = false
-                    rotateRight(x.parent)
-                    x = root
-                }
+                rotateRight(parent)
             }
+
+            // Баланс восстановлен.
+            return
         }
 
-        x.red = false
+        // Если нехватка чёрного цвета дошла
+        // до красного узла, перекрашиваем его в чёрный.
+        // Корень дерева также должен оставаться чёрным.
+        current.red = false
+    }
+
+    // ПРОВЕРКА ДЕРЕВА НА ПУСТОТУ
+
+    fun isEmpty(): Boolean {
+        return root == null
+    }
+
+    // СИММЕТРИЧНЫЙ ОБХОД
+    /*
+        Сначала обходим левое поддерево,
+        затем текущий узел и правое поддерево.
+
+        Благодаря такому порядку элементы
+        выводятся по возрастанию.
+    */
+
+    fun inOrder(): List<T> {
+        val result = mutableListOf<T>()
+
+        inOrder(root, result)
+
+        return result
+    }
+
+    private fun inOrder(node: Node<T>?, result: MutableList<T>) {
+
+        if (node == null) {
+            return
+        }
+
+        inOrder(node.left, result)
+        result.add(node.value)
+        inOrder(node.right, result)
+    }
+
+    // ВЫВОД ДЕРЕВА
+    /*
+        B — чёрный узел.
+        R — красный узел.
+
+        Дерево выводится повёрнутым на 90 градусов.
+        Правое поддерево располагается сверху,
+        левое поддерево располагается снизу.
+    */
+
+    fun printTree(node: Node<T>? = root, level: Int = 0) {
+
+        if (node == null) {
+            return
+        }
+
+        // Сначала выводим правое поддерево.
+        printTree(node.right, level + 1)
+
+        // Определяем обозначение цвета.
+        val color = if (node.red) "R" else "B"
+
+        // Отступ показывает глубину узла.
+        println("    ".repeat(level) + "${node.value}($color)")
+
+        // Затем выводим левое поддерево.
+        printTree(node.left, level + 1)
     }
 }
